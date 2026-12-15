@@ -1,0 +1,97 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny. No open read/write rules.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Inventory is private to the authenticated owner.
+    // Path: users/{userId}/inventory/{itemId}
+    match /users/{userId}/inventory/{itemId} {
+      allow read: if isOwner(userId);
+
+      allow create: if isOwner(userId)
+        && isValidInventory(request.resource.data);
+
+      allow update: if isOwner(userId)
+        && isValidInventory(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt;
+
+      allow delete: if isOwner(userId);
+    }
+
+    // Quantity history used by the Graph section.
+    // Path: users/{userId}/inventory/{itemId}/history/{readingId}
+    // Readings are append-only: owners can create, read, and delete (on item delete).
+    match /users/{userId}/inventory/{itemId}/history/{readingId} {
+      allow read, delete: if isOwner(userId);
+
+      allow create: if isOwner(userId)
+        && isValidReading(request.resource.data);
+    }
+
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    function isValidInventory(data) {
+      return onlyAllowedFields(data)
+        && validName(data.name)
+        && validQuantity(data.quantity)
+        && validCategory(data.category)
+        && validStatus(data.status)
+        && statusMatchesQuantity(data.quantity, data.status)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidReading(data) {
+      return data.keys().hasOnly(['quantity', 'recordedAt'])
+        && validQuantity(data.quantity)
+        && data.recordedAt is timestamp;
+    }
+
+    // Reject unexpected keys.
+    function onlyAllowedFields(data) {
+      return data.keys().hasOnly([
+        'name',
+        'quantity',
+        'category',
+        'status',
+        'createdAt',
+        'updatedAt'
+      ]);
+    }
+
+    function validName(name) {
+      return name is string
+        && name.size() > 0
+        && name.size() <= 80;
+    }
+
+    // The web SDK stores JS numbers as floats, so accept number and require a whole value.
+    function validQuantity(quantity) {
+      return quantity is number
+        && quantity >= 0
+        && quantity <= 1000000
+        && quantity == int(quantity);
+    }
+
+    // Category is optional in the product sense, but always stored as a string
+    // (empty string when omitted by the client).
+    function validCategory(category) {
+      return category is string && category.size() <= 40;
+    }
+
+    function validStatus(status) {
+      return status in ['In Stock', 'Out of Stock'];
+    }
+
+    function statusMatchesQuantity(quantity, status) {
+      return (quantity == 0 && status == 'Out of Stock')
+        || (quantity > 0 && status == 'In Stock');
+    }
+  }
+}
