@@ -312,4 +312,4 @@ This project was built as an AI-assisted assignment using **Cursor** as the codi
 
 ## License
 
-Private internship assignment project. Not published as an open-source package unless you choose to do so.
+Private internship assignment project. It published as an open-source package.
