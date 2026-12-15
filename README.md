@@ -15,18 +15,22 @@ Implemented and exercised in local testing:
 - **Protected dashboard** — unauthenticated users are redirected to `/login`
 - Guest routes for `/login` and `/signup` that redirect signed-in users to `/dashboard`
 - Inventory CRUD under `users/{userId}/inventory/{itemId}`
-- Add item modal with form validation
+- Add item modal with form validation (the first quantity is saved as the item's first history reading)
 - Edit item modal
-- Delete confirmation dialog
+- Delete confirmation dialog (also deletes the item's quantity history)
 - Inline quantity increment/decrement
 - Inline status updates (`In Stock` / `Out of Stock`)
 - Automatic status rules:
   - quantity `0` → `Out of Stock`
   - quantity `> 0` → `In Stock`
   - negative quantities blocked
+- **Quantity history:** every create and quantity change writes a timestamped reading to `users/{userId}/inventory/{itemId}/history` (the newest 500 readings are loaded per item)
+- **Stock graph:** a line chart of each item's quantity over time, filterable by category, with a red alert line at the critical threshold (quantity ≤ 2)
 - Search inventory by **item name**
 - Filter by **category** (including Uncategorized)
-- Low-stock warnings when quantity is **1–5** and status is In Stock
+- Filter by **status**, including a Low stock filter
+- Low-stock warnings when quantity is **1–5** and status is In Stock (badge and table warning)
+- Dashboard alert banner listing items at or below 2 units
 - Loading states during auth and inventory operations
 - Success and error notifications
 - Responsive layout: sidebar (drawer on small screens), table on wider screens, card list on mobile
@@ -70,29 +74,32 @@ intern/
     ├── components/
     │   ├── auth/                # Auth screens + route guards
     │   ├── dashboard/           # Welcome, stats, low-stock alert
-    │   ├── inventory/           # Dashboard, table, toolbar, forms, delete dialog
+    │   ├── graph/               # Stock graph section + SVG line chart
+    │   ├── inventory/           # Dashboard screen, table, toolbar, forms, delete dialog
     │   ├── layout/              # Sidebar + header
     │   ├── providers/           # AuthProvider
     │   ├── setup/               # Missing Firebase env screen
     │   └── ui/                  # Button, fields, modal, alerts, badges
     ├── hooks/
     │   ├── useInventory.ts      # Inventory load/mutations + messages
+    │   ├── useInventoryHistories.ts # Live quantity history per item (for the graph)
     │   └── useIsClient.ts
     ├── lib/
     │   ├── firebase.ts          # Firebase app/auth/db init + env reads
     │   ├── firebase/
     │   │   ├── auth.ts          # Sign up / sign in / sign out
-    │   │   ├── inventory.ts     # Firestore inventory service
+    │   │   ├── inventory.ts     # Firestore inventory + history service
     │   │   ├── client.ts
     │   │   └── config.ts
+    │   ├── graph.ts             # Builds chart series and x-positions from readings
     │   ├── validation.ts
     │   ├── errors.ts
     │   └── format.ts
     └── types/
-        └── inventory.ts         # Inventory types + status helpers
+        └── inventory.ts         # Inventory types, reading type, thresholds, status helpers
 ```
 
-Auth logic is isolated in `src/lib/firebase/auth.ts`. Database logic is isolated in `src/lib/firebase/inventory.ts`.
+Auth logic is isolated in `src/lib/firebase/auth.ts`. Database logic (inventory and history) is isolated in `src/lib/firebase/inventory.ts`.
 
 ## Prerequisites
 
@@ -166,6 +173,17 @@ Path: `users/{userId}/inventory/{itemId}`
 | `createdAt` | timestamp | Set with `serverTimestamp()` on create |
 | `updatedAt` | timestamp | Set on create and every update |
 
+### Quantity history
+
+Path: `users/{userId}/inventory/{itemId}/history/{readingId}`
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `quantity` | number | Whole number ≥ 0 |
+| `recordedAt` | timestamp | Set with `serverTimestamp()` |
+
+A reading is written in the same batch as each item create or quantity change, so the item and its history stay in sync. Readings are append-only: the app creates and reads them, and deletes them only when the parent item is deleted. They are not edited.
+
 ## Environment variable configuration
 
 1. Copy the example file:
@@ -209,6 +227,7 @@ Rules live in `firestore.rules`. Important behaviors:
 - Validates name, non-negative whole quantity, category string, and status values
 - Enforces status/quantity pairing (`0` ↔ Out of Stock, `> 0` ↔ In Stock)
 - Prevents changing `createdAt` on update
+- History readings (`.../history/{readingId}`): owner-only read, create, and delete; create validates allowed fields (`quantity`, `recordedAt`) and a non-negative whole quantity; readings cannot be updated
 
 ### Publish rules
 
@@ -232,8 +251,9 @@ Rules live in `firestore.rules`. Important behaviors:
 5. Use the status dropdown to mark Out of Stock (sets quantity to 0) or In Stock (ensures quantity ≥ 1).
 6. Use **Edit** to change details in a modal.
 7. Use **Delete** and confirm to remove an item.
-8. Use **Search by name** and **Filter by category** to narrow the list.
-9. Use **Logout** in the sidebar or header when finished.
+8. Use **Search by name**, **Filter by category**, and the status filter (including Low stock) to narrow the list.
+9. Open the **stock graph** on the dashboard to see each item's quantity over time. Filter the graph by category; items at or below 2 units are flagged in red.
+10. Use **Logout** in the sidebar or header when finished.
 
 ## AI Usage Explanation
 
@@ -244,6 +264,7 @@ This project was built as an AI-assisted assignment using **Cursor** as the codi
 - Scaffolded the Next.js + TypeScript + Tailwind project
 - Generated modular Firebase auth and Firestore service code
 - Built auth screens, route guards, dashboard layout, inventory table/forms, and UI primitives
+- Added quantity history recording, the stock line-chart graph, and status/low-stock filters
 - Wrote Firestore security rules and env example files
 - Iterated on bugs found during local runs (env inlining, hydration, permission rules for JS number types, lint issues)
 - Authored documentation content for this README
@@ -271,9 +292,11 @@ This project was built as an AI-assisted assignment using **Cursor** as the codi
 
 - **Client SDK + security rules** instead of a custom backend/Admin SDK — simpler for this assignment scope; authorization depends on correctly published rules.
 - Inventory is **per authenticated user**, not a shared multi-tenant warehouse.
-- Search and category filtering run **client-side** after one `orderBy("createdAt", "desc")` query — fine for small personal inventories; not optimized for very large catalogs.
+- Search, category, and status filtering run **client-side** after one `orderBy("createdAt", "desc")` query; each item's history is a separate live listener — fine for small personal inventories; not optimized for very large catalogs.
 - Status is derived from quantity for consistency with rules; marking Out of Stock sets quantity to 0.
-- Low stock is a **UI rule** (1–5), not a stored Firestore field.
+- Low stock is a **UI rule** (1–5), not a stored Firestore field. The graph and dashboard alert use a separate, stricter critical threshold (≤ 2).
+- Graph history is stored as one reading per create or quantity change. Items created before history existed show a single point from their current quantity.
+- Deleting an item removes its history first (chunked batch deletes), then the item document. If the app closes mid-delete, the item remains with part of its history missing; retrying the delete completes it.
 - Deployment is out of scope; local `npm run dev` is the expected run path for submission review.
 - Cross-user rule denial was designed into `firestore.rules` and should be verified in Rules Playground; live testing in this project focused on same-user happy paths.
 
