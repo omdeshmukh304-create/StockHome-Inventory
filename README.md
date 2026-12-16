@@ -6,6 +6,12 @@ Stockroom is a small, complete inventory management web app built for an interns
 
 The app uses the Next.js App Router, TypeScript, Firebase Authentication (email/password), Cloud Firestore, and Tailwind CSS. Firebase web config is loaded from environment variables. Secrets in `.env.local` are not committed.
 
+There is also an **Android wrapper** built with **Capacitor**. The Android app loads the live web deployment and uses the project brand logo (Jinny) for the launcher icon, splash screen, and in-app branding.
+
+**Live web app:** [https://stock-home-inventory-9rj1.vercel.app/](https://stock-home-inventory-9rj1.vercel.app/)
+
+**GitHub:** [https://github.com/omdeshmukh304-create/StockHome-Inventory](https://github.com/omdeshmukh304-create/StockHome-Inventory)
+
 ## Main features
 
 Implemented and exercised in local testing:
@@ -34,11 +40,13 @@ Implemented and exercised in local testing:
 - Loading states during auth and inventory operations
 - Success and error notifications
 - Responsive layout: sidebar (drawer on small screens), table on wider screens, card list on mobile
+- Brand logo across auth, dashboard, loading, and setup screens
 - Setup screen when required Firebase env vars are missing
+- **Android APK** via Capacitor (loads the Vercel deployment; custom launcher icon + splash)
 
 Not claimed as complete product features:
 
-- Production deployment / hosting
+- Offline-first native storage inside the Android shell
 - Multi-user collaboration inside one shared inventory
 - Automated Rules Playground proof for every deny case (rules are implemented; same-user CRUD was verified live)
 
@@ -51,18 +59,24 @@ Not claimed as complete product features:
 | UI | React 19, Tailwind CSS 4 |
 | Auth | Firebase Authentication (Email/Password) |
 | Database | Cloud Firestore |
+| Hosting | Vercel |
+| Mobile | Capacitor 9 (Android) |
 | Tooling | ESLint, `create-next-app` scaffold |
 
 ## Project folder structure
 
 ```text
-intern/
+StockHome-Inventory/
 ├── .env.example                 # Example env keys (empty values)
 ├── .env.local.example           # Local env template
+├── capacitor.config.ts          # Capacitor + Android server URL
 ├── firebase.json                # Points Firestore rules file
 ├── firestore.rules              # Security rules (publish in Console)
 ├── package.json
 ├── README.md
+├── public/                      # Web brand assets (logo, favicon)
+├── www/                         # Minimal webDir for Capacitor sync
+├── android/                     # Capacitor Android project
 └── src/
     ├── app/
     │   ├── page.tsx             # Home redirect
@@ -73,6 +87,7 @@ intern/
     │   └── dashboard/page.tsx
     ├── components/
     │   ├── auth/                # Auth screens + route guards
+    │   ├── brand/               # AppLogo (Jinny brand mark)
     │   ├── dashboard/           # Welcome, stats, low-stock alert
     │   ├── graph/               # Stock graph section + SVG line chart
     │   ├── inventory/           # Dashboard screen, table, toolbar, forms, delete dialog
@@ -107,12 +122,13 @@ Auth logic is isolated in `src/lib/firebase/auth.ts`. Database logic (inventory 
 - **npm**
 - A Google account for the [Firebase Console](https://console.firebase.google.com/)
 - A Firebase project with Authentication and Firestore enabled
+- For Android builds: **Android Studio**, JDK **21**, and Android SDK
 
 ## Installation instructions
 
 ```bash
-git clone <your-repo-url>
-cd intern
+git clone https://github.com/omdeshmukh304-create/StockHome-Inventory.git
+cd StockHome-Inventory
 npm install
 ```
 
@@ -135,13 +151,59 @@ Other scripts:
 | `npm run start` | Serve the production build |
 | `npm run lint` | Run ESLint |
 
+## Android app (Capacitor)
+
+The Android shell opens the hosted web app configured in `capacitor.config.ts`:
+
+```ts
+server: {
+  url: 'https://stock-home-inventory-9rj1.vercel.app/',
+  cleartext: false
+}
+```
+
+### Sync and open Android Studio
+
+```bash
+npx cap sync android
+npx cap open android
+```
+
+Use `npx cap …` (not `npm cap …`).
+
+### Build a debug APK
+
+From the `android/` folder (with JDK 21 and `ANDROID_HOME` / `local.properties` set):
+
+```bash
+cd android
+.\gradlew.bat assembleDebug
+```
+
+APK output:
+
+```text
+android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+**Important:** After changing the launcher icon, **uninstall** the old `stockroom` app before installing a new APK. Updating in place can keep the previous icon cached on the device.
+
+### Branding assets
+
+| Asset | Location |
+| --- | --- |
+| Web logo | `public/logo.png` (+ favicon / apple-touch icons) |
+| In-app logo component | `src/components/brand/AppLogo.tsx` |
+| Android launcher icons | `android/app/src/main/res/mipmap-*/ic_launcher*.png` |
+| Android splash | `android/app/src/main/res/drawable*/splash.png` |
+
 ## Firebase project setup
 
 1. Go to [Firebase Console](https://console.firebase.google.com/).
 2. Create a project (or open an existing one).
 3. Click **Add app** → **Web** (`</>`).
 4. Register the app and copy the `firebaseConfig` values.
-5. You do **not** need Firebase Hosting for local development.
+5. You do **not** need Firebase Hosting for local development (Vercel hosts the web app).
 
 ## Firebase Authentication configuration
 
@@ -149,7 +211,7 @@ Other scripts:
 2. Click **Get started** if prompted.
 3. Open **Sign-in method**.
 4. Enable **Email/Password**.
-5. Confirm **Authorized domains** includes `localhost` for local testing.
+5. Confirm **Authorized domains** includes `localhost` and your Vercel domain for testing.
 
 ## Firestore database configuration
 
@@ -266,6 +328,7 @@ This project was built as an AI-assisted assignment using **Cursor** as the codi
 - Built auth screens, route guards, dashboard layout, inventory table/forms, and UI primitives
 - Added quantity history recording, the stock line-chart graph, and status/low-stock filters
 - Wrote Firestore security rules and env example files
+- Added Capacitor Android packaging, brand logo, launcher icons, and splash screens
 - Iterated on bugs found during local runs (env inlining, hydration, permission rules for JS number types, lint issues)
 - Authored documentation content for this README
 
@@ -274,6 +337,7 @@ This project was built as an AI-assisted assignment using **Cursor** as the codi
 - Most application source under `src/`
 - `firestore.rules`, `firebase.json`
 - `.env.example` / `.env.local.example`
+- Capacitor Android project scaffolding and brand asset wiring
 - Initial Next.js project files from `create-next-app`
 - This README
 
@@ -284,6 +348,8 @@ This project was built as an AI-assisted assignment using **Cursor** as the codi
 - Creating the Firestore database
 - Publishing security rules in the Console
 - Filling `.env.local` with the real web app config
+- Deploying the web app to Vercel
+- Providing brand artwork and directing Android icon/splash updates
 - Running the app locally, reproducing permission/hydration issues, and directing fixes
 - Manual end-to-end testing of signup/login, protected routes, add/update/delete inventory, and auth persistence
 - Assignment judgment calls: keep the UI functional rather than over-designed, keep data user-scoped, avoid committing secrets, prefer maintainable modular structure
@@ -297,13 +363,13 @@ This project was built as an AI-assisted assignment using **Cursor** as the codi
 - Low stock is a **UI rule** (1–5), not a stored Firestore field. The graph and dashboard alert use a separate, stricter critical threshold (≤ 2).
 - Graph history is stored as one reading per create or quantity change. Items created before history existed show a single point from their current quantity.
 - Deleting an item removes its history first (chunked batch deletes), then the item document. If the app closes mid-delete, the item remains with part of its history missing; retrying the delete completes it.
-- Deployment is out of scope; local `npm run dev` is the expected run path for submission review.
+- The Android app is a **WebView shell** around the Vercel deployment (`server.url`), not a fully offline native client.
 - Cross-user rule denial was designed into `firestore.rules` and should be verified in Rules Playground; live testing in this project focused on same-user happy paths.
 
 ## Future improvements
 
-- Deploy to Vercel (or similar) and document production env setup
-- Add automated tests (unit tests for validation/status helpers; Playwright for auth + CRUD)
+- Offline caching / native storage for Android
+- Automated tests (unit tests for validation/status helpers; Playwright for auth + CRUD)
 - Soft-delete or activity history
 - CSV import/export
 - Pagination or server-side search for larger inventories

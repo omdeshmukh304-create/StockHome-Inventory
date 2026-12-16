@@ -5,7 +5,7 @@ const config: CapacitorConfig = {
   appName: 'stockroom',
   webDir: 'www',
   server: {
-    url: 'https://stock-home-inventory-d52g.vercel.app/',
+    url: 'https://stock-home-inventory-9rj1.vercel.app/',
     cleartext: false
   }
 };
