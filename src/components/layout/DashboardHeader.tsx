@@ -1,5 +1,7 @@
 "use client";
 
+import { AppLogo } from "@/components/brand/AppLogo";
+
 type DashboardHeaderProps = {
   title: string;
   subtitle?: string;
@@ -29,6 +31,7 @@ export function DashboardHeader({
               <span className="block h-0.5 w-4 bg-foreground" />
             </span>
           </button>
+          <AppLogo size="sm" className="hidden sm:flex" />
           <div className="min-w-0">
             <h1 className="truncate text-lg font-semibold tracking-tight sm:text-xl">
               {title}

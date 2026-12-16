@@ -1,5 +1,7 @@
 "use client";
 
+import { AppLogo } from "@/components/brand/AppLogo";
+
 type SidebarProps = {
   open: boolean;
   onClose: () => void;
@@ -30,14 +32,8 @@ export function Sidebar({ open, onClose, email, onLogout, loggingOut }: SidebarP
           open ? "translate-x-0" : "-translate-x-full"
         }`}
       >
-        <div className="flex items-center gap-3 border-b border-line px-5 py-5">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent text-sm font-semibold text-white">
-            S
-          </span>
-          <div>
-            <p className="text-sm font-semibold tracking-tight">Stockroom</p>
-            <p className="text-xs text-muted">Inventory workspace</p>
-          </div>
+        <div className="border-b border-line px-5 py-5">
+          <AppLogo size="md" showWordmark wordmarkClassName="[&_p:last-child]:text-muted" />
         </div>
 
         <nav className="flex-1 space-y-1 px-3 py-4" aria-label="Dashboard">

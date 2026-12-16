@@ -1,3 +1,5 @@
+import { AppLogo } from "@/components/brand/AppLogo";
+
 type FirebaseSetupProps = {
   missingEnv: string[];
 };
@@ -6,6 +8,7 @@ export function FirebaseSetup({ missingEnv }: FirebaseSetupProps) {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-4 py-12">
       <section className="rounded-2xl border border-line bg-card p-6 shadow-sm sm:p-8">
+        <AppLogo size="lg" showWordmark className="mb-6" />
         <p className="text-sm font-medium uppercase tracking-wide text-accent">Setup required</p>
         <h1 className="mt-2 text-2xl font-semibold tracking-tight">Connect Firebase</h1>
         <p className="mt-3 text-sm leading-6 text-muted">

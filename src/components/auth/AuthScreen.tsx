@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { GuestGuard } from "@/components/auth/GuestGuard";
+import { AppLogo } from "@/components/brand/AppLogo";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
@@ -31,15 +32,12 @@ function AuthLayout({ mode }: AuthScreenProps) {
       <aside className="relative hidden overflow-hidden bg-[linear-gradient(145deg,#0f766e_0%,#115e59_42%,#14221e_100%)] px-10 py-12 text-white lg:flex lg:flex-col lg:justify-between">
         <div className="pointer-events-none absolute inset-0 opacity-30 [background-image:radial-gradient(circle_at_20%_20%,#ffffff55,transparent_35%),radial-gradient(circle_at_80%_0%,#5eead455,transparent_28%),radial-gradient(circle_at_70%_80%,#99f6e455,transparent_30%)]" />
         <div className="relative">
-          <div className="flex items-center gap-3">
-            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/15 text-base font-semibold backdrop-blur">
-              S
-            </span>
-            <div>
-              <p className="text-sm font-medium text-teal-100">Stockroom</p>
-              <p className="text-xs text-teal-50/80">Inventory for one workspace</p>
-            </div>
-          </div>
+          <AppLogo
+            size="lg"
+            showWordmark
+            priority
+            wordmarkClassName="[&_p:first-child]:text-teal-100 [&_p:last-child]:text-teal-50/80"
+          />
           <h1 className="mt-16 max-w-md text-4xl font-semibold tracking-tight">
             Keep stock counts clear and up to date.
           </h1>
@@ -64,14 +62,13 @@ function AuthLayout({ mode }: AuthScreenProps) {
       <section className="relative flex flex-1 items-center justify-center px-4 py-10 sm:px-8">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,#d7ebe4,transparent_42%),linear-gradient(#f3f6f4,#eef4f1)]" />
         <div className="relative w-full max-w-md">
-          <div className="mb-6 flex items-center gap-3 lg:hidden">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent text-sm font-semibold text-white">
-              S
-            </span>
-            <div>
-              <p className="text-sm font-medium text-accent">Stockroom</p>
-              <p className="text-xs text-muted">Inventory management</p>
-            </div>
+          <div className="mb-6 lg:hidden">
+            <AppLogo
+              size="md"
+              showWordmark
+              priority
+              wordmarkClassName="[&_p:first-child]:text-accent [&_p:last-child]:text-muted"
+            />
           </div>
           <AuthCard mode={mode} isSignup={isSignup} />
         </div>
